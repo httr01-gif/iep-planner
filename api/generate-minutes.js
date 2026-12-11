@@ -96,6 +96,7 @@ export function buildMinutesPrompt(p) {
   lines.push(`\n[보호자가 말한 것]\n${clip(p.parentMemo) || '(없음)'}`);
   lines.push(`\n[좋아하는 것, 잘하는 것]\n${clip(p.likesMemo) || '(없음)'}`);
   lines.push(`\n[어려운 것]\n${clip(p.difficultiesMemo) || '(없음)'}`);
+  if (p.currentLevelMemo) lines.push(`\n[현재 학습 수준]\n${clip(p.currentLevelMemo)}`);
   if (Array.isArray(p.crisisBehaviors) && p.crisisBehaviors.length) {
     lines.push(`\n[해당 위기행동]\n${p.crisisBehaviors.map((b) => clip(b, 60)).join(', ')}`);
   }

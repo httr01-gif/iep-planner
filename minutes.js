@@ -73,6 +73,8 @@
         <label class="mn-full">안건<input id="mnAgenda" type="text" placeholder="학급, 이름, 학기를 입력하면 자동으로 채워집니다"></label>
       </section>
 
+      <section class="mn-card" id="mnOpinionCard"></section>
+
       <section class="mn-card">
         <div class="mn-card-head"><h3>2. 핵심 요소</h3><span class="mn-badge ai">AI 문장 생성에 쓰임</span></div>
         <p class="mn-help">회의에서 적은 메모 수준으로 입력하세요. 이름은 쓰지 않아도 되고, 써도 보내기 전에 '학생', '보호자'로 바뀝니다.</p>
@@ -81,6 +83,7 @@
         </div>
         <div class="mn-field"><span class="mn-label">보호자 관심 영역 <small>순위를 고르면 자동 체크</small></span><div class="mn-checks">${checkboxGroup('mnInterest', X.AREAS)}</div></div>
         <label class="mn-full">보호자가 말한 것<textarea id="mnParentMemo" rows="3" placeholder="화나면 소리 지름, 말로 표현했으면, 질문에 맞게 대답했으면"></textarea></label>
+        <label class="mn-full"><span>현재 학습 수준 <small class="mn-opt">IEP로 이어갈 때 '현행 수준'으로 넘어감</small></span><textarea id="mnCurrentLevel" rows="2" placeholder="읽고 쓰기는 가능하나 의미 파악이나 문맥 연결은 어려움"></textarea></label>
         <div class="mn-grid two">
           <label>좋아하는 것, 잘하는 것<textarea id="mnLikes" rows="3" placeholder="피아노, 그림 그리기, 비즈, 트로트"></textarea></label>
           <label>어려운 것<textarea id="mnDifficulties" rows="3" placeholder="하기 싫으면 뛰쳐나감, 물건 던지기"></textarea></label>
@@ -101,6 +104,7 @@
         <div class="mn-card-head"><h3>3. 위기행동</h3>
           <label class="mn-switch"><input id="mnCrisisOn" type="checkbox"><span>해당 학생</span></label>
         </div>
+        <p id="mnCrisisHint" class="mn-hint hidden"></p>
         <div id="mnCrisisBox" class="hidden">
           <div class="mn-field"><span class="mn-label">위기행동</span><div class="mn-checks">${checkboxGroup('mnBehavior', behaviors)}</div>
             <label class="mn-inline">기타<input id="mnBehaviorOther" type="text"></label></div>
@@ -158,6 +162,7 @@
         <button id="mnGenerate" class="btn accent" type="button">AI로 협의록 문장 만들기</button>
         <button id="mnCopyPrompt" class="btn ghost" type="button">프롬프트 복사</button>
         <button id="mnSkipAi" class="btn ghost" type="button">AI 없이 직접 작성</button>
+        <button id="mnToIep" class="btn primary" type="button">IEP 작성으로 이어가기 →</button>
       </div>
       <div id="mnPasteBox" class="mn-card hidden">
         <div class="mn-card-head"><h3>다른 AI에서 받은 결과 붙여넣기</h3></div>
@@ -183,6 +188,7 @@
     $('#minutesEditor').innerHTML = `
       <div class="mn-card-head"><h3>6. 협의록 문장 확인과 수정</h3><span class="mn-badge local">수정한 그대로 출력</span></div>
       <p class="mn-help">한 줄이 협의록의 한 줄이 됩니다. 건강 관련 메모는 내려받을 때 협의사항 뒤에 붙습니다.</p>
+      <p id="mnLinkedNote" class="mn-hint hidden">목표, 내용, 방법은 IEP 최종본에서 그대로 가져왔습니다. AI가 다시 쓰지 않습니다. 고칠 내용은 IEP 편집 모드에서 고치거나 여기서 직접 고치세요.</p>
       ${fields.map(([id, label, rows]) => `<label class="mn-full">${esc(label)}<textarea id="${id}" rows="${rows}"></textarea></label>`).join('')}
       <div class="mn-actions end">
         <button id="mnDownload" class="btn accent" type="button">HWPX 내려받기</button>
@@ -239,6 +245,7 @@
       parentMemo: scrub(val('mnParentMemo')),
       likesMemo: scrub(val('mnLikes')),
       difficultiesMemo: scrub(val('mnDifficulties')),
+      currentLevelMemo: scrub(val('mnCurrentLevel')),
       crisisBehaviors: on('mnCrisisOn') ? [...checked('mnBehavior'), val('mnBehaviorOther')].filter(Boolean) : [],
       notesMemo: scrub(val('mnNotesMemo')),
       iepSource: lastResult ? scrub(iepSourceText(lastResult)) : '',
@@ -305,6 +312,19 @@
       const names = (s.selectedLifeAreas || []).map((a) => a.name);
       $$('input[name="mnArea"]').forEach((el) => { el.checked = names.some((n) => n.replace(/\s/g, '').includes(el.value.replace(/\s/g, ''))); });
     }
+    copyIepPlan(lastResult);
+  }
+
+  // IEP 최종본의 목표, 내용, 방법을 AI를 거치지 않고 그대로 옮김(표기 형식만 바꿈)
+  function copyIepPlan(r) {
+    const tag = areaTag(areas().join(', ') || '영역');
+    const activities = (r.educationContent || []).flatMap((c) => c.activities || []);
+    const methods = (r.educationMethods || []).map((m) => m.application || m.strategy).filter(Boolean);
+    $('#edGoals').value = r.semesterGoal?.statement ? `${tag} ${r.semesterGoal.statement}` : '';
+    $('#edContents').value = activities.length ? `${tag}\n${bullet(activities)}` : '';
+    $('#edMethods').value = methods.length ? `${tag}\n${bullet(methods)}` : '';
+    fillAreaText();
+    $('#mnLinkedNote').classList.remove('hidden');
   }
 
   /* ------------------------------------------------------------ 결과 반영 */
@@ -318,9 +338,11 @@
     $('#edParent').value = bullet(r.parentOpinion);
     $('#edStrengths').value = bullet(r.strengths);
     $('#edWeak').value = bullet(r.weaknesses);
-    $('#edGoals').value = (r.goals || []).map((g) => `${areaTag(g.area)} ${g.statement}`).join('\n');
-    $('#edContents').value = (r.contents || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
-    $('#edMethods').value = (r.methods || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
+    if (!lastResult) { // IEP에서 넘어온 경우에는 목표, 내용, 방법을 IEP 최종본 그대로 둠
+      $('#edGoals').value = (r.goals || []).map((g) => `${areaTag(g.area)} ${g.statement}`).join('\n');
+      $('#edContents').value = (r.contents || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
+      $('#edMethods').value = (r.methods || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
+    }
     $('#edNotes').value = bullet(r.notes);
     fillAreaText();
     showEditor();
@@ -481,11 +503,54 @@
     $('#mnApplyPaste').addEventListener('click', applyPaste);
     $('#mnDownload').addEventListener('click', download);
     $('#mnAddMember').addEventListener('click', () => addMemberRow());
+    $('#mnToIep').addEventListener('click', continueToIep);
     try { $('#mnLeader').value = localStorage.getItem(LEADER_KEY) || ''; } catch (_) { /* 저장소를 쓸 수 없는 환경 */ }
     $('#mnLeader').addEventListener('change', () => {
       try { localStorage.setItem(LEADER_KEY, val('mnLeader')); } catch (_) { /* 무시 */ }
     });
     $('#minutesBack').addEventListener('click', close);
+  }
+
+  /* ------------------------------------------------------------ 협의록 → IEP */
+
+  function setField(sel, value) {
+    const el = $(sel);
+    if (!el || value == null) return;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  // 협의록에 넣은 핵심 요소를 IEP 플래너 입력 칸으로 넘김. 이름은 넘기지 않음
+  function continueToIep() {
+    const level = val('mnLevel');
+    const school = /초/.test(level) ? 'elementary' : /중/.test(level) ? 'middle' : /고|전공/.test(level) ? 'high' : '';
+    close();
+    $('#hero-start')?.click();
+    if (school) setField('#schoolLevel', school);
+    const grade = (level.match(/(\d)\s*학년/) || [])[1];
+    if (grade) setField('#gradeSelect', `${grade}학년`);
+    setField('#semesterSelect', $('#mnSemester').value);
+    const type = planType();
+    if (type) {
+      const radio = $(`input[name="planType"][value="${type}"]`);
+      if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
+    }
+    if (type === 'life') {
+      const want = areas().map((a) => a.replace(/\s/g, ''));
+      $$('input[name="lifeArea"]').forEach((box) => {
+        const name = box.closest('label')?.textContent.replace(/\s/g, '') || '';
+        box.checked = want.includes(name);
+      });
+      $('#lifeAreaList')?.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    setField('#currentLevel', scrub(val('mnCurrentLevel')));
+    setField('#studentParentNeeds', scrub(val('mnParentMemo')));
+    setField('#strengthsInterests', scrub(val('mnLikes')));
+    setField('#supportNeeds', scrub(val('mnDifficulties')));
+    setField('#semesterGoalDraft', scrub(val('mnGoalDir')));
+    setField('#additionalNotes', scrub(val('mnNotesMemo')));
+    toast('협의록 내용을 IEP 입력 칸에 넘겼습니다. 1단계 선택을 확인하고 진행하세요.');
   }
 
   /* ------------------------------------------------------------ 열고 닫기 */
@@ -495,6 +560,9 @@
     if (!built) { buildForm(); buildEditor(); bind(); built = true; }
     origin = from;
     lastResult = null;
+    window.PAIRMinutesOpinion?.mount();
+    $('#mnLinkedNote').classList.add('hidden');
+    $('#mnToIep').classList.toggle('hidden', from === 'result');
     if (from === 'result') prefillFromIep();
     $('#minutesBack').textContent = from === 'result' ? '← IEP 결과로 돌아가기' : '← 처음 화면으로';
     mainContent.hidden = true;
