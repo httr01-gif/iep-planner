@@ -42,7 +42,7 @@ export const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교�
 
 [항목별 서술 규칙]
 학기 목표(semesterGoal.statement)
-- 한 문장으로 쓰고 "~한다"로 끝냅니다.
+- 한 문장으로 쓰고 "~할 수 있다."로 끝냅니다.
 
 단계 목표(semesterGoal.phasedObjectives)
 - "~한다"로 끝내고, 쉬운 것부터 어려운 것 순으로 배열합니다.
@@ -76,7 +76,7 @@ export const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교�
 
 {
   "semesterGoal": {
-    "statement": "학기 목표 한 문장, ~한다로 끝냄",
+    "statement": "학기 목표 한 문장, ~할 수 있다.로 끝냄",
     "reflectionOfNeeds": "학생·학부모 요구가 반영된 지점",
     "smartCheck": { "specific": "", "measurable": "", "achievable": "", "relevant": "", "timeBound": "" },
     "phasedObjectives": ["단계 목표 3~4개, 난이도 순"]
