@@ -7,6 +7,7 @@
   <title>PAIR IEP Builder | 개별화교육계획 작성</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="neis-monthly.css" />
+  <link rel="stylesheet" href="iep-extras.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -89,9 +90,19 @@
 
         <div id="selectionArea" class="selection-area hidden">
           <div id="subjectSelection" class="field-group hidden">
+            <span class="field-label">교육과정 구분 <em>필수</em></span>
+            <div class="curriculum-type" role="radiogroup" aria-label="교육과정 구분">
+              <label class="curriculum-option"><input type="radio" name="curriculumType" value="basic" checked /> <span><b>기본 교육과정</b><small>2022 개정 특수교육 기본 교육과정</small></span></label>
+              <label class="curriculum-option"><input type="radio" name="curriculumType" value="common" /> <span><b>공통 교육과정</b><small>2022 개정 교육과정 초중학교, 고등학교 공통과목</small></span></label>
+            </div>
+            <div id="commonBandWrap" class="field-group nested hidden">
+              <label for="commonBandSelect">성취기준 학년군</label>
+              <select id="commonBandSelect"></select>
+              <p class="help-text">현재 학년의 학년군이 기본값입니다. 학생 수준에 맞춰 다른 학년군 성취기준을 고를 수 있습니다.</p>
+            </div>
             <label for="subjectSelect">교과 선택 <em>필수</em></label>
             <select id="subjectSelect"><option value="">학교급을 먼저 선택하세요</option></select>
-            <p class="help-text">해당 학교급의 기본 교육과정 교과만 제시됩니다.</p>
+            <p id="subjectHelp" class="help-text">해당 학교급의 기본 교육과정 교과만 제시됩니다.</p>
           </div>
 
           <div id="lifeSelection" class="field-group hidden">
@@ -297,7 +308,10 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="curriculum-data.js"></script>
+  <script src="common-curriculum-data.js"></script>
   <script src="app.js"></script>
 <script src="neis-monthly.js"></script>  
+  <script src="pdf-upload.js"></script>
+  <script src="prompt-helper.js"></script>
 </body>
 </html>
