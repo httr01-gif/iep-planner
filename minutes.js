@@ -76,16 +76,14 @@
           <label>좋아하는 것, 잘하는 것<textarea id="mnLikes" rows="3" placeholder="피아노, 그림 그리기, 비즈, 트로트"></textarea></label>
           <label>어려운 것<textarea id="mnDifficulties" rows="3" placeholder="하기 싫으면 뛰쳐나감, 물건 던지기"></textarea></label>
         </div>
-        <div class="mn-grid two">
-          <div class="mn-field"><span class="mn-label">IEP 유형</span>
-            <div class="mn-checks">
-              <label class="mn-check"><input type="radio" name="mnPlanType" value="life" checked><span>생활지원중심</span></label>
-              <label class="mn-check"><input type="radio" name="mnPlanType" value="subject"><span>교과중심</span></label>
-            </div>
+        <div class="mn-field"><span class="mn-label">개별화교육계획 유형 <small>유형을 체크하면 아래에 영역이 나옵니다</small></span>
+          <div class="mn-checks">
+            <label class="mn-check"><input type="radio" name="mnPlanType" value="life"><span>생활지원중심</span></label>
+            <label class="mn-check"><input type="radio" name="mnPlanType" value="subject"><span>교과중심</span></label>
           </div>
-          <div class="mn-field" id="mnAreaLife"><span class="mn-label">생활지원영역</span><div class="mn-checks">${checkboxGroup('mnArea', X.AREAS)}</div></div>
-          <label class="mn-field hidden" id="mnAreaSubject">교과<input id="mnSubjects" type="text" placeholder="국어, 수학"></label>
         </div>
+        <div class="mn-field mn-sub hidden" id="mnAreaLife"><span class="mn-label">생활지원영역</span><div class="mn-checks">${checkboxGroup('mnArea', X.AREAS)}</div></div>
+        <label class="mn-field mn-sub hidden" id="mnAreaSubject">교과<input id="mnSubjects" type="text" placeholder="국어, 수학"></label>
         <label class="mn-full">목표 방향<input id="mnGoalDir" type="text" placeholder="감정과 요구를 말로 표현"></label>
         <label class="mn-full">협의 메모<textarea id="mnNotesMemo" rows="3" placeholder="단어에서 문장 쓰기로, 루틴 변화 적응, 일정 변화 미리 안내"></textarea></label>
       </section>
@@ -196,7 +194,7 @@
     });
   }
 
-  function planType() { return $('input[name="mnPlanType"]:checked')?.value || 'life'; }
+  function planType() { return $('input[name="mnPlanType"]:checked')?.value || ''; }
 
   function areas() {
     if (planType() === 'subject') return val('mnSubjects').split(/[,，\s]+/).filter(Boolean);
@@ -238,6 +236,7 @@
   }
 
   function validateForAi() {
+    if (!planType()) return '개별화교육계획 유형을 체크해 주세요.';
     if (!areas().length) return planType() === 'subject' ? '교과를 입력해 주세요.' : '생활지원영역을 1개 이상 선택해 주세요.';
     if (!val('mnParentMemo') && !val('mnLikes') && !val('mnDifficulties') && !val('mnGoalDir') && !lastResult) return '핵심 요소 메모를 하나 이상 입력해 주세요.';
     return '';
@@ -293,7 +292,8 @@
 
   function fillAreaText() {
     const list = areas().join(', ');
-    $('#edArea').value = list ? `${planType() === 'subject' ? '교과' : '생활지원영역'}: ${list}` : '';
+    const label = { life: '생활지원영역', subject: '교과' }[planType()];
+    $('#edArea').value = list && label ? `${label}: ${list}` : '';
   }
 
   function showEditor() {
@@ -410,9 +410,9 @@
   /* ------------------------------------------------------------ 연동 */
 
   function syncPlanType() {
-    const subject = planType() === 'subject';
-    $('#mnAreaLife').classList.toggle('hidden', subject);
-    $('#mnAreaSubject').classList.toggle('hidden', !subject);
+    const type = planType();
+    $('#mnAreaLife').classList.toggle('hidden', type !== 'life');
+    $('#mnAreaSubject').classList.toggle('hidden', type !== 'subject');
   }
 
   function autoAgenda() {

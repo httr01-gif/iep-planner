@@ -164,7 +164,7 @@
     ]);
 
     // 개별화교육계획 작성에 필요한 세부 사항
-    setCellLines(doc, 16, 4, `${box(m.planType !== 'subject')} 생활지원중심`);
+    setCellLines(doc, 16, 4, `${box(m.planType === 'life')} 생활지원중심`);
     setCellLines(doc, 16, 8, `${box(m.planType === 'subject')} 교과중심`);
     setCellLines(doc, 17, 6, splitLines(m.areaText), { charPr: '11' });
     setCellLines(doc, 18, 6, splitLines(m.goals));
@@ -220,11 +220,14 @@
     return xml;
   }
 
+  // 예시 글자 스타일을 본문 스타일로 바꿈: 파란색은 검정으로, 기울임은 해제(굵게는 체크 행 모양이라 유지)
   function recolorExamples(headerXml) {
     let out = headerXml;
     EXAMPLE_COLOR_IDS.forEach((id) => {
-      const re = new RegExp(`(<hh:charPr id="${id}"[^>]*?textColor=")#[0-9A-Fa-f]{6}(")`);
-      out = out.replace(re, '$1#000000$2');
+      const re = new RegExp(`<hh:charPr id="${id}"[\\s\\S]*?</hh:charPr>`);
+      out = out.replace(re, (block) => block
+        .replace(/textColor="#[0-9A-Fa-f]{6}"/, 'textColor="#000000"')
+        .replace(/<hh:italic\/>/, ''));
     });
     return out;
   }
