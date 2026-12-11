@@ -198,8 +198,9 @@
     const etc = svc.etc || {};
     const etcOn = Array.isArray(etc.items) && etc.items.length > 0;
     setCellLines(doc, 28, 5, etcOn ? CHECK : '');
-    setCellLines(doc, 28, 7, ETC_SERVICES[0].map((v) => `${box(has(etc.items, v))} ${v}`).join('     '), { charPr: '23' });
-    setCellLines(doc, 28, 12, ETC_SERVICES[1].map((v) => `${box(has(etc.items, v))} ${v}`).join('     '));
+    // 칸이 좁아 한 줄에 이어 쓰면 줄이 넘어가며 정렬이 틀어지므로 항목마다 한 줄씩 씀
+    setCellLines(doc, 28, 7, ETC_SERVICES[0].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
+    setCellLines(doc, 28, 12, ETC_SERVICES[1].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
 
     const as = svc.afterschool || {};
     setCellLines(doc, 29, 5, as.on ? CHECK : '');

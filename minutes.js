@@ -278,13 +278,16 @@
 
   const bullet = (arr) => (arr || []).filter(Boolean).map((t) => `-${String(t).replace(/^[-•\s]+/, '')}`).join('\n');
 
+  // 영역명은 (의사소통)처럼 괄호로 표기
+  const areaTag = (a) => `(${String(a || '').replace(/^[(（\s]+|[)）:：\s]+$/g, '')})`;
+
   function applyResult(r) {
     $('#edParent').value = bullet(r.parentOpinion);
     $('#edStrengths').value = bullet(r.strengths);
     $('#edWeak').value = bullet(r.weaknesses);
-    $('#edGoals').value = (r.goals || []).map((g) => `${g.area}: ${g.statement}`).join('\n');
-    $('#edContents').value = (r.contents || []).map((c) => `${c.area}\n${bullet(c.items)}`).join('\n');
-    $('#edMethods').value = (r.methods || []).map((c) => `${c.area}\n${bullet(c.items)}`).join('\n');
+    $('#edGoals').value = (r.goals || []).map((g) => `${areaTag(g.area)} ${g.statement}`).join('\n');
+    $('#edContents').value = (r.contents || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
+    $('#edMethods').value = (r.methods || []).map((c) => `${areaTag(c.area)}\n${bullet(c.items)}`).join('\n');
     $('#edNotes').value = bullet(r.notes);
     fillAreaText();
     showEditor();
