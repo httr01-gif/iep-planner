@@ -56,10 +56,16 @@
           <label>마치는 시각<input id="mnEnd" type="time"></label>
           <label>학급<input id="mnClass" type="text" placeholder="고1-1반"></label>
           <label>학생 이름<input id="mnStudent" type="text" placeholder="이름"></label>
+          <label>팀장<input id="mnLeader" type="text" placeholder="이 컴퓨터에 기억됨"></label>
           <label>담임<input id="mnHomeroom" type="text"></label>
           <label>부담임<input id="mnSub" type="text"></label>
           <label>보호자<input id="mnGuardian" type="text"></label>
           <label>학생 과정<input id="mnLevel" type="text" placeholder="고등부 1학년"></label>
+        </div>
+        <div class="mn-field">
+          <span class="mn-label">추가 구성원 <small>학급 상황에 따라 필요한 경우만. 4명마다 참석자 줄이 하나씩 늘어납니다</small></span>
+          <div id="mnExtraList" class="mn-extra-list"></div>
+          <button id="mnAddMember" class="btn small ghost" type="button">+ 구성원 추가</button>
         </div>
         <label class="mn-full">안건<input id="mnAgenda" type="text" placeholder="학급, 이름, 학기를 입력하면 자동으로 채워집니다"></label>
       </section>
@@ -206,7 +212,9 @@
       [val('mnStudent'), '학생'],
       [val('mnGuardian'), '보호자'],
       [val('mnHomeroom'), '담임교사'],
-      [val('mnSub'), '부담임교사']
+      [val('mnSub'), '부담임교사'],
+      [val('mnLeader'), '팀장'],
+      ...extraMembers().map((x) => [x.name, x.role || '구성원'])
     ].filter(([n]) => n && n.length >= 2);
   }
 
@@ -240,6 +248,35 @@
     if (!areas().length) return planType() === 'subject' ? '교과를 입력해 주세요.' : '생활지원영역을 1개 이상 선택해 주세요.';
     if (!val('mnParentMemo') && !val('mnLikes') && !val('mnDifficulties') && !val('mnGoalDir') && !lastResult) return '핵심 요소 메모를 하나 이상 입력해 주세요.';
     return '';
+  }
+
+  /* ------------------------------------------------------------ 추가 구성원 */
+
+  const LEADER_KEY = 'pair-minutes-leader';
+  const MEMBER_ROLES = ['진로전담교사', '통합학급 담임', '교과 담당교사', '보건교사', '관련서비스 담당', '특수교육지원인력', '사회복무요원'];
+
+  function addMemberRow(role = '', name = '') {
+    const row = document.createElement('div');
+    row.className = 'mn-extra';
+    const known = !role || MEMBER_ROLES.includes(role);
+    row.innerHTML = `
+      <select class="mn-extra-role">${MEMBER_ROLES.map((r) => `<option ${r === role ? 'selected' : ''}>${esc(r)}</option>`).join('')}<option value="__custom" ${known ? '' : 'selected'}>직접 입력</option></select>
+      <input class="mn-extra-custom ${known ? 'hidden' : ''}" type="text" placeholder="구분" value="${known ? '' : esc(role)}">
+      <input class="mn-extra-name" type="text" placeholder="이름" value="${esc(name)}">
+      <button class="btn small ghost mn-extra-del" type="button" aria-label="구성원 삭제">삭제</button>`;
+    row.querySelector('.mn-extra-role').addEventListener('change', (e) => {
+      row.querySelector('.mn-extra-custom').classList.toggle('hidden', e.target.value !== '__custom');
+    });
+    row.querySelector('.mn-extra-del').addEventListener('click', () => row.remove());
+    $('#mnExtraList').appendChild(row);
+  }
+
+  function extraMembers() {
+    return $$('.mn-extra').map((row) => {
+      const sel = row.querySelector('.mn-extra-role').value;
+      const role = sel === '__custom' ? row.querySelector('.mn-extra-custom').value.trim() : sel;
+      return { role, name: row.querySelector('.mn-extra-name').value.trim() };
+    }).filter((x) => x.name);
   }
 
   /* ------------------------------------------------------------ IEP 결과 연결 */
@@ -364,7 +401,7 @@
       date: val('mnDate'), start: val('mnStart'), end: val('mnEnd'),
       place: val('mnPlace'),
       agenda: val('mnAgenda'),
-      attendees: { homeroom: val('mnHomeroom'), sub: val('mnSub'), guardian: val('mnGuardian') },
+      attendees: { leader: val('mnLeader'), homeroom: val('mnHomeroom'), sub: val('mnSub'), guardian: val('mnGuardian'), extra: extraMembers() },
       priorities: priorities(),
       interestAreas: checked('mnInterest'),
       parentOpinion: $('#edParent').value,
@@ -447,6 +484,11 @@
     $('#mnSkipAi').addEventListener('click', () => { fillAreaText(); showEditor(); });
     $('#mnApplyPaste').addEventListener('click', applyPaste);
     $('#mnDownload').addEventListener('click', download);
+    $('#mnAddMember').addEventListener('click', () => addMemberRow());
+    try { $('#mnLeader').value = localStorage.getItem(LEADER_KEY) || ''; } catch (_) { /* 저장소를 쓸 수 없는 환경 */ }
+    $('#mnLeader').addEventListener('change', () => {
+      try { localStorage.setItem(LEADER_KEY, val('mnLeader')); } catch (_) { /* 무시 */ }
+    });
     $('#minutesBack').addEventListener('click', close);
   }
 

@@ -36,6 +36,9 @@
 .mn-svc-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
 .mn-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 18px; }
 .mn-actions.end { justify-content: flex-end; margin-bottom: 0; }
+.mn-extra-list { display: grid; gap: 8px; margin-bottom: 8px; }
+.mn-extra { display: grid; grid-template-columns: 180px 160px 1fr auto; gap: 8px; align-items: center; }
+.mn-extra .mn-extra-custom.hidden + .mn-extra-name { grid-column: span 2; }
 .mn-loading { padding: 14px 18px; border-radius: 14px; background: #fff3dc; color: #7a5200; font-weight: 700; margin-bottom: 18px; }
 .hero-minutes { background: var(--navy) !important; margin-left: 10px; }
 .hero-minutes:hover { background: #102a41 !important; }
@@ -43,6 +46,7 @@
   .mn-grid.four, .mn-grid.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mn-grid.two { grid-template-columns: 1fr; }
   .mn-svc { grid-template-columns: 1fr; }
+  .mn-extra { grid-template-columns: 1fr 1fr; }
   .hero-minutes { margin-left: 0; margin-top: -24px; }
 }
 @media print { .minutes-panel { display: none !important; } }

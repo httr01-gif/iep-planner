@@ -125,37 +125,56 @@
 
   /* ------------------------------------------------------------ 채우기 */
 
+  /* ------------------------------------------------------------ 칸 위치 (서식: 31행 22열) */
+  // 서식을 바꿀 때는 이 표만 고치면 됩니다. [행, 열]
+  const CELL = {
+    date: [1, 1], place: [1, 15], agenda: [2, 1],
+    attendeeLabel: [3, 0],
+    team: { labels: [1, 7, 13, 18], names: [4, 10, 16, 21] }, // 3행 구분/이름, 4행 서명
+    p1: [7, 2], p2: [7, 12], p3: [7, 19], interest: [8, 1], parent: [9, 1],
+    strengths: [10, 3], weaknesses: [11, 3], crisis: [12, 3], prevent: [14, 9], response: [15, 9],
+    typeLife: [16, 3], typeSubject: [16, 9], area: [17, 6], goals: [18, 6], contents: [19, 6], methods: [20, 6],
+    therapyCheck: [22, 5], therapyText: [23, 8], therapyCard: [22, 20],
+    counsel: { check: [24, 5], text: [24, 8], note: [24, 20] },
+    transport: { check: [25, 5], text: [25, 8] },
+    aide: { check: [26, 5], text: [26, 8] },
+    medical: { check: [27, 5], text: [27, 8] },
+    etc: { check: [28, 5], left: [28, 8], right: [28, 14] },
+    after: { check: [29, 5], text: [29, 8] },
+    notes: [30, 1]
+  };
+  const ATTENDEE_ROW = 3; // 이름 줄(다음 줄이 서명 줄)
+  const ROW_H = 1565;
+
   function fillSection(doc, m) {
     const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
     const svc = m.services || {};
+    const set = (rc, lines, opts) => setCellLines(doc, rc[0], rc[1], lines, opts);
 
     setTitle(doc, `${m.year || '20○○'}학년도 ${m.semester || '○학기'} 개별화교육지원팀 협의록`);
-    setCellLines(doc, 1, 1, formatDateLine(m.date, m.start, m.end));
-    setCellLines(doc, 1, 13, m.place || '');
-    setCellLines(doc, 2, 1, m.agenda ? ` ${m.agenda}` : '');
-    setCellLines(doc, 3, 3, m.attendees?.homeroom || '');
-    setCellLines(doc, 3, 11, m.attendees?.sub || '');
-    setCellLines(doc, 3, 16, m.attendees?.guardian || '');
+    set(CELL.date, formatDateLine(m.date, m.start, m.end));
+    set(CELL.place, m.place || '');
+    set(CELL.agenda, m.agenda ? ` ${m.agenda}` : '');
+    const a = m.attendees || {};
+    [a.leader, a.homeroom, a.sub, a.guardian].forEach((name, i) => set([ATTENDEE_ROW, CELL.team.names[i]], name || ''));
 
     // 보호자 의견 및 교육적 요구순위
     const pr = m.priorities || [];
-    setCellLines(doc, 7, 2, pr[0] || '');
-    setCellLines(doc, 7, 10, pr[1] || '');
-    setCellLines(doc, 7, 16, pr[2] || '');
-    setCellLines(doc, 8, 1, AREAS.map((a) => `${box(has(m.interestAreas, a))} ${a}`).join('  '));
-    setCellLines(doc, 9, 1, splitLines(m.parentOpinion), { autoBullet: true });
+    set(CELL.p1, pr[0] || ''); set(CELL.p2, pr[1] || ''); set(CELL.p3, pr[2] || '');
+    set(CELL.interest, AREAS.map((x) => `${box(has(m.interestAreas, x))} ${x}`).join('  '));
+    set(CELL.parent, splitLines(m.parentOpinion), { autoBullet: true });
 
     // 학생 특성
-    setCellLines(doc, 10, 4, splitLines(m.strengths), { autoBullet: true });
-    setCellLines(doc, 11, 4, splitLines(m.weaknesses), { autoBullet: true });
+    set(CELL.strengths, splitLines(m.strengths), { autoBullet: true });
+    set(CELL.weaknesses, splitLines(m.weaknesses), { autoBullet: true });
 
     const c = m.crisis || {};
     const on = !!c.on;
     const crisisLines = CRISIS_BEHAVIORS.map((row) => row.map((b) => `${box(on && has(c.behaviors, b))} ${b}`).join('   '));
     crisisLines.push(`${box(on && !!c.other)} 기타(${on && c.other ? ` ${c.other} ` : ' '.repeat(60)})`);
-    setCellLines(doc, 12, 4, crisisLines);
-    setCellLines(doc, 14, 8, CRISIS_PREVENT.map((v) => `${box(on && has(c.prevent, v))} ${v}`));
-    setCellLines(doc, 15, 8, [
+    set(CELL.crisis, crisisLines);
+    set(CELL.prevent, CRISIS_PREVENT.map((v) => `${box(on && has(c.prevent, v))} ${v}`));
+    set(CELL.response, [
       '1. 정의: 자신 또는 타인을 공격하거나, 기물을 파손하는 경우',
       '2. 목적: 학급 구성원 및 위기행동 학생의 안전 확보',
       '3. 대처 방안',
@@ -164,55 +183,110 @@
     ]);
 
     // 개별화교육계획 작성에 필요한 세부 사항
-    setCellLines(doc, 16, 4, `${box(m.planType === 'life')} 생활지원중심`);
-    setCellLines(doc, 16, 8, `${box(m.planType === 'subject')} 교과중심`);
-    setCellLines(doc, 17, 6, splitLines(m.areaText), { charPr: '11' });
-    setCellLines(doc, 18, 6, splitLines(m.goals));
-    setCellLines(doc, 19, 6, splitLines(m.contents));
-    setCellLines(doc, 20, 6, splitLines(m.methods));
+    set(CELL.typeLife, `${box(m.planType === 'life')} 생활지원중심`);
+    set(CELL.typeSubject, `${box(m.planType === 'subject')} 교과중심`);
+    set(CELL.area, splitLines(m.areaText), { charPr: '11' });
+    set(CELL.goals, splitLines(m.goals));
+    set(CELL.contents, splitLines(m.contents));
+    set(CELL.methods, splitLines(m.methods));
 
     // 특수교육 관련서비스
     const t = svc.therapy || {};
-    setCellLines(doc, 22, 5, t.on ? CHECK : '');
-    setCellLines(doc, 23, 7, t.on ? splitLines(t.text) : '');
-    setCellLines(doc, 22, 17, ['짱짱카드 사용 여부', t.card ? `( ${t.card} )` : '( ○, × )']);
+    set(CELL.therapyCheck, t.on ? CHECK : '');
+    set(CELL.therapyText, t.on ? splitLines(t.text) : '');
+    set(CELL.therapyCard, ['짱짱카드 사용 여부', t.card ? `( ${t.card} )` : '( ○, × )']);
 
-    const simple = [[24, svc.counsel], [26, svc.aide], [27, svc.medical]];
-    simple.forEach(([row, s]) => {
+    [['counsel', svc.counsel], ['aide', svc.aide], ['medical', svc.medical]].forEach(([key, s]) => {
       s = s || {};
-      setCellLines(doc, row, 5, s.on ? CHECK : '');
-      setCellLines(doc, row, 7, s.on ? splitLines(s.text) : '');
-      if (row === 24) setCellLines(doc, row, 17, s.on ? splitLines(s.note) : '');
+      set(CELL[key].check, s.on ? CHECK : '');
+      set(CELL[key].text, s.on ? splitLines(s.text) : '');
+      if (CELL[key].note) set(CELL[key].note, s.on ? splitLines(s.note) : '');
     });
 
     const tr = svc.transport || {};
-    setCellLines(doc, 25, 5, tr.on ? CHECK : '');
+    set(CELL.transport.check, tr.on ? CHECK : '');
     const trLines = [TRANSPORT.map((v) => `${box(tr.on && has(tr.modes, v))} ${v}`).join(' ')];
     if (tr.on) {
       if (has(tr.modes, '기타') && tr.otherText) trLines.push(`(${tr.otherText})`);
       if (tr.toSchool) trLines.push(`등교: ${tr.toSchool}`);
       if (tr.fromSchool) trLines.push(`하교: ${tr.fromSchool}`);
     }
-    setCellLines(doc, 25, 7, trLines, { charPr: '34' });
+    set(CELL.transport.text, trLines, { charPr: '34' });
 
     const etc = svc.etc || {};
     const etcOn = Array.isArray(etc.items) && etc.items.length > 0;
-    setCellLines(doc, 28, 5, etcOn ? CHECK : '');
+    set(CELL.etc.check, etcOn ? CHECK : '');
     // 칸이 좁아 한 줄에 이어 쓰면 줄이 넘어가며 정렬이 틀어지므로 항목마다 한 줄씩 씀
-    setCellLines(doc, 28, 7, ETC_SERVICES[0].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
-    setCellLines(doc, 28, 12, ETC_SERVICES[1].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
+    set(CELL.etc.left, ETC_SERVICES[0].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
+    set(CELL.etc.right, ETC_SERVICES[1].map((v) => `${box(has(etc.items, v))} ${v}`), { charPr: '23' });
 
     const as = svc.afterschool || {};
-    setCellLines(doc, 29, 5, as.on ? CHECK : '');
-    const asLines = as.on ? [
+    set(CELL.after.check, as.on ? CHECK : '');
+    set(CELL.after.text, as.on ? [
       as.place ? `-장소: ${as.place}` : '',
       as.time ? `-참여 요일 및 시간: ${as.time}` : '',
       as.subject ? `-수강 내용: ${as.subject}` : ''
-    ].filter(Boolean) : [];
-    setCellLines(doc, 29, 7, asLines);
+    ].filter(Boolean) : []);
 
     // 협의사항: 생성 문장 뒤에 교사가 직접 입력한 건강 메모를 그대로 붙임
-    setCellLines(doc, 30, 1, [...splitLines(m.notes), ...splitLines(m.healthNotes)]);
+    set(CELL.notes, [...splitLines(m.notes), ...splitLines(m.healthNotes)]);
+
+    // 추가 구성원: 이름 줄과 서명 줄 한 쌍을 4명 단위로 복제해 기본 참석자 줄 아래에 넣음 (마지막에 처리)
+    addExtraAttendees(doc, (a.extra || []).filter((x) => x && (x.role || x.name)));
+  }
+
+  function setAttr(el, name, value) { el.setAttribute(name, String(value)); }
+
+  function addExtraAttendees(doc, extra) {
+    if (!extra.length) return;
+    const groups = [];
+    for (let i = 0; i < extra.length; i += 4) groups.push(extra.slice(i, i + 4));
+    const added = groups.length * 2;
+
+    const tbl = doc.getElementsByTagNameNS(HP, 'tbl')[0];
+    const rows = hpChildren(tbl, 'tr');
+    const nameRow = rows[ATTENDEE_ROW];
+    const signRow = rows[ATTENDEE_ROW + 1];
+    const after = rows[ATTENDEE_ROW + 2];
+
+    // 아래쪽 줄 번호를 먼저 밀어 둠
+    for (const addr of Array.from(doc.getElementsByTagNameNS(HP, 'cellAddr'))) {
+      const r = Number(addr.getAttribute('rowAddr'));
+      if (r > ATTENDEE_ROW + 1) setAttr(addr, 'rowAddr', r + added);
+    }
+
+    groups.forEach((group, gi) => {
+      const nr = nameRow.cloneNode(true);
+      const sr = signRow.cloneNode(true);
+      // '참석자' 제목 칸은 복제 줄에서 뺌
+      hpChildren(nr, 'tc').forEach((tc) => {
+        const ad = hpChildren(tc, 'cellAddr')[0];
+        if (ad.getAttribute('colAddr') === String(CELL.attendeeLabel[1])) nr.removeChild(tc);
+      });
+      const base = ATTENDEE_ROW + 2 + gi * 2;
+      hpChildren(nr, 'tc').forEach((tc) => setAttr(hpChildren(tc, 'cellAddr')[0], 'rowAddr', base));
+      hpChildren(sr, 'tc').forEach((tc) => setAttr(hpChildren(tc, 'cellAddr')[0], 'rowAddr', base + 1));
+      tbl.insertBefore(nr, after);
+      tbl.insertBefore(sr, after);
+      CELL.team.labels.forEach((col, i) => {
+        const person = group[i] || {};
+        const filled = !!(person.role || person.name);
+        setCellLines(doc, base, col, person.role || '');
+        setCellLines(doc, base, CELL.team.names[i], person.name || '');
+        setCellLines(doc, base + 1, col, filled ? '서명' : '');
+        setCellLines(doc, base + 1, CELL.team.names[i], '');
+      });
+    });
+
+    // 표 크기와 '참석자' 제목 칸 늘리기
+    setAttr(tbl, 'rowCnt', Number(tbl.getAttribute('rowCnt')) + added);
+    const sz = hpChildren(tbl, 'sz')[0];
+    if (sz) setAttr(sz, 'height', Number(sz.getAttribute('height')) + ROW_H * added);
+    const label = findCell(doc, CELL.attendeeLabel[0], CELL.attendeeLabel[1]);
+    const span = hpChildren(label, 'cellSpan')[0];
+    setAttr(span, 'rowSpan', Number(span.getAttribute('rowSpan')) + added);
+    const csz = hpChildren(label, 'cellSz')[0];
+    setAttr(csz, 'height', Number(csz.getAttribute('height')) + ROW_H * added);
   }
 
   function serialize(doc) {
