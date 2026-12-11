@@ -60,7 +60,7 @@
           <label>학생 이름<input id="mnStudent" type="text" placeholder="이름"></label>
           <label><span>팀장 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnLeader" type="text" placeholder="이름만 입력(이 컴퓨터에 기억됨)"></label>
           <label><span>담임 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnHomeroom" type="text" placeholder="이름"></label>
-          <label><span>부담임 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnSub" type="text" placeholder="이름"></label>
+          <label><span>부담임</span><input id="mnSub" type="text" placeholder="이름"></label>
           <label><span>보호자 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnGuardian" type="text" placeholder="이름"></label>
           <label>학생 과정<input id="mnLevel" type="text" placeholder="고등부 1학년"></label>
         </div>
