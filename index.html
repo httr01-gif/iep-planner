@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="neis-monthly.css" />
   <link rel="stylesheet" href="iep-extras.css" />
+  <link rel="stylesheet" href="minutes.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -29,6 +30,7 @@
      <section class="hero" id="hero">
   <img class="hero-banner" src="hero-banner.png" alt="PAIR 개별화교육계획 작성 프로그램" />
   <button type="button" class="hero-start" id="hero-start">시작하기</button>
+  <button type="button" class="hero-start hero-minutes" id="hero-minutes">협의록만 작성</button>
 </section>
 
       <nav class="stepper" aria-label="작성 단계">
@@ -286,6 +288,7 @@
               <button id="copyResultBtn" class="btn small ghost" type="button">전체 복사</button>
               <button id="downloadResultBtn" class="btn small ghost" type="button">JSON 저장</button>
               <button id="printResultBtn" class="btn small dark" type="button">인쇄·PDF</button>
+              <button id="minutesFromResult" class="btn small accent" type="button">협의록 만들기</button>
             </div>
           </div>
           <div id="resultContent"></div>
@@ -298,6 +301,18 @@
         </div>
       </section>
     </main>
+
+    <section id="minutesPanel" class="minutes-panel hidden" aria-labelledby="minutesTitle">
+      <div class="mn-top">
+        <div>
+          <button id="minutesBack" class="btn small ghost" type="button">← 처음 화면으로</button>
+          <h2 id="minutesTitle">개별화교육지원팀 협의록 작성</h2>
+          <p>핵심 요소만 넣으면 협의록 문장을 만들고, 학교 서식(2학기) 그대로 HWPX 파일로 내려받습니다.</p>
+        </div>
+      </div>
+      <div id="minutesForm"></div>
+      <div id="minutesEditor" class="mn-card hidden"></div>
+    </section>
 
     <footer>
       <p>설계 기준: 개별화교육계획 수립·운영 강화 방안 연구 · 연구학교 세부 운영 안내서 · 2022 개정 특수교육 기본 교육과정</p>
@@ -313,5 +328,8 @@
 <script src="neis-monthly.js"></script>  
   <script src="pdf-upload.js"></script>
   <script src="prompt-helper.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="minutes-hwpx.js"></script>
+  <script src="minutes.js"></script>
 </body>
 </html>
