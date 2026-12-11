@@ -3,6 +3,7 @@
 
   const data = window.CURRICULUM_DATA;
   if (!data) throw new Error('교육과정 데이터가 로드되지 않았습니다.');
+  const commonData = window.COMMON_CURRICULUM_DATA || null;
 
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -16,6 +17,8 @@
     planType: '',
     selectionName: '',
     lifeAdaptationDetail: '',
+    curriculumType: 'basic',
+    commonBand: '',
     result: null,
     resultMeta: null,
     inputSnapshot: null
@@ -23,6 +26,7 @@
 
   const schoolLabels = { elementary: '초등학교', middle: '중학교', high: '고등학교' };
   const planTypeLabels = { subject: '교과형', life: '생활기능 중심' };
+  const curriculumLabels = { basic: '기본 교육과정', common: '공통 교육과정' };
   const gradeOptions = {
     elementary: ['1학년', '2학년', '3학년', '4학년', '5학년', '6학년'],
     middle: ['1학년', '2학년', '3학년'],
@@ -45,6 +49,10 @@
     semesterSelect: $('#semesterSelect'),
     studentAlias: $('#studentAlias'),
     standardsList: $('#standardsList'),
+    curriculumTypes: $$('input[name="curriculumType"]'),
+    commonBandWrap: $('#commonBandWrap'),
+    commonBandSelect: $('#commonBandSelect'),
+    subjectHelp: $('#subjectHelp'),
     standardCountBadge: $('#standardCountBadge'),
     subjectStandardSection: $('#subjectStandardSection'),
     lifeSceneSection: $('#lifeSceneSection'),
@@ -101,14 +109,52 @@
     els.lifeSelection.classList.toggle('hidden', state.planType !== 'life');
 
     if (!ready) return;
-    if (state.planType === 'subject') populateSubjects();
+    if (state.planType === 'subject') { updateCurriculumControls(); populateSubjects(); }
     if (state.planType === 'life') populateLifeAreas();
+  }
+
+  // 교과형에서 고른 교육과정(기본 또는 공통)의 데이터
+  function isCommon() {
+    return state.planType === 'subject' && state.curriculumType === 'common' && !!commonData;
+  }
+
+  function curData() {
+    return isCommon() ? commonData : data;
   }
 
   function subjectsForCurrentBand() {
     const band = selectedSchoolBand();
-    return (data.subjectsByLevel[state.schoolLevel] || [])
-      .filter((subject) => (data.standardsBySubject[subject] || []).some((item) => item.gradeBand === band));
+    const source = curData();
+    // 공통 교육과정은 다른 학년군을 고를 수 있으므로 모든 학교급 교과 가운데 해당 학년군에 성취기준이 있는 교과를 보여 줌
+    const pool = isCommon()
+      ? [...new Set(Object.values(source.subjectsByLevel).flat())]
+      : (source.subjectsByLevel[state.schoolLevel] || []);
+    return pool.filter((subject) => (source.standardsBySubject[subject] || []).some((item) => item.gradeBand === band));
+  }
+
+  function defaultCommonBand() {
+    if (state.schoolLevel === 'high') return '10';
+    if (state.schoolLevel === 'middle') return '9';
+    return basicBand();
+  }
+
+  function populateCommonBands() {
+    if (!commonData) return;
+    const fallback = defaultCommonBand();
+    if (!state.commonBand) state.commonBand = fallback;
+    els.commonBandSelect.innerHTML = Object.entries(commonData.gradeLabels)
+      .map(([band, label]) => `<option value="${band}">${escapeHtml(label)}${band === fallback ? ' (현재 학년)' : ''}</option>`).join('');
+    els.commonBandSelect.value = state.commonBand;
+  }
+
+  function updateCurriculumControls() {
+    state.curriculumType = els.curriculumTypes.find((input) => input.checked)?.value || 'basic';
+    const common = isCommon();
+    els.commonBandWrap.classList.toggle('hidden', !common);
+    els.subjectHelp.textContent = common
+      ? '선택한 학년군에 성취기준이 있는 공통 교육과정 교과가 제시됩니다. 고등학교는 공통과목만 제시됩니다.'
+      : '해당 학교급의 기본 교육과정 교과만 제시됩니다.';
+    if (common) populateCommonBands();
   }
 
   function populateSubjects() {
@@ -144,6 +190,11 @@
   }
 
   function selectedSchoolBand() {
+    if (isCommon()) return state.commonBand || defaultCommonBand();
+    return basicBand();
+  }
+
+  function basicBand() {
     if (state.schoolLevel === 'middle') return '9';
     if (state.schoolLevel === 'high') return '12';
     const grade = Number(els.gradeSelect.value.replace(/\D/g, ''));
@@ -164,9 +215,10 @@
   function populateStandards() {
     if (state.planType !== 'subject' || !state.selectionName) return;
     const band = selectedSchoolBand();
-    const standards = (data.standardsBySubject[state.selectionName] || []).filter((item) => item.gradeBand === band);
+    const source = curData();
+    const standards = (source.standardsBySubject[state.selectionName] || []).filter((item) => item.gradeBand === band);
     els.standardsList.innerHTML = standards.length
-      ? `<p class="band-label">${escapeHtml(data.gradeLabels[band])} · ${escapeHtml(state.selectionName)}</p>` + standards
+      ? `<p class="band-label">${escapeHtml(curriculumLabels[state.curriculumType])} ${escapeHtml(source.gradeLabels[band])} ${escapeHtml(state.selectionName)}</p>` + standards
         .map((item) => `<label class="standard-item"><input type="checkbox" name="standardCheck" value="${escapeHtml(item.code)}" data-description="${escapeHtml(item.description)}" /><span><b>[${escapeHtml(item.code)}]</b> ${escapeHtml(item.description)}</span></label>`).join('')
       : '<p class="empty-note">해당 학년군의 성취기준이 없습니다. 1단계에서 학년과 교과를 다시 확인해 주세요.</p>';
     updateStandardCount();
@@ -178,7 +230,10 @@
   }
 
   function buildContextSummary() {
-    const chips = [`${schoolLabels[state.schoolLevel]} ${els.gradeSelect.value}`, planTypeLabels[state.planType], state.selectionName];
+    const chips = [`${schoolLabels[state.schoolLevel]} ${els.gradeSelect.value}`, planTypeLabels[state.planType]];
+    if (state.planType === 'subject') chips.push(curriculumLabels[state.curriculumType]);
+    if (isCommon()) chips.push(commonData.gradeLabels[selectedSchoolBand()]);
+    chips.push(state.selectionName);
     if (state.lifeAdaptationDetail) chips.push(state.lifeAdaptationDetail);
     els.contextSummary.innerHTML = chips.filter(Boolean).map((item) => `<span class="summary-chip">${escapeHtml(item)}</span>`).join('');
   }
@@ -214,6 +269,9 @@
       schoolLevelLabel: schoolLabels[state.schoolLevel],
       planType: state.planType,
       planTypeLabel: planTypeLabels[state.planType],
+      curriculumType: state.planType === 'subject' ? state.curriculumType : '',
+      curriculumTypeLabel: state.planType === 'subject' ? curriculumLabels[state.curriculumType] : '',
+      standardBandLabel: state.planType === 'subject' ? (curData().gradeLabels[selectedSchoolBand()] || '') : '',
       selectionName: state.planType === 'subject' ? els.subjectSelect.value : areas.map((area) => area.name).join(' · '),
       selectedLifeAreas: areas.map((area) => ({ name: area.name, description: area.description })),
       lifeAdaptationDetail: state.planType === 'life' && areas.some((area) => area.id === 'life_adaptation') ? els.adaptationDetail.value : '',
@@ -270,10 +328,10 @@
 
   function buildReviewSummary(payload) {
     const standardText = payload.planType === 'subject'
-      ? payload.selectedStandards.map((item) => `[${item.code}] ${item.description}`).join('\n')
+      ? `${payload.curriculumTypeLabel} ${payload.standardBandLabel}\n` + payload.selectedStandards.map((item) => `[${item.code}] ${item.description}`).join('\n')
       : `${payload.selectionName}${payload.lifeAdaptationDetail ? ` · ${payload.lifeAdaptationDetail}` : ''}\n생활 장면: ${payload.lifeScenes.join(', ')}`;
     const items = [
-      ['기본 설정', `${payload.schoolLevelLabel} ${payload.grade} · ${payload.semester} · ${payload.planTypeLabel} · ${payload.selectionName}`],
+      ['기본 설정', `${payload.schoolLevelLabel} ${payload.grade} · ${payload.semester} · ${payload.planTypeLabel}${payload.curriculumTypeLabel ? ` (${payload.curriculumTypeLabel})` : ''} · ${payload.selectionName}`],
       ['교육과정·영역 연계', standardText],
       ['현행 수준', payload.currentLevel],
       ['학기 목표 초안', payload.semesterGoalDraft],
@@ -433,6 +491,7 @@
 
   els.schoolLevel.addEventListener('change', () => {
     state.schoolLevel = els.schoolLevel.value;
+    state.commonBand = '';
     populateGrades();
     updateSelectionControls();
   });
@@ -444,7 +503,16 @@
   });
   els.adaptationDetail.addEventListener('change', () => { state.lifeAdaptationDetail = els.adaptationDetail.value; });
   els.gradeSelect.addEventListener('change', () => {
-    if (state.planType === 'subject') populateSubjects();
+    state.commonBand = '';
+    if (state.planType === 'subject') { updateCurriculumControls(); populateSubjects(); }
+  });
+  els.curriculumTypes.forEach((input) => input.addEventListener('change', () => {
+    updateCurriculumControls();
+    populateSubjects();
+  }));
+  els.commonBandSelect.addEventListener('change', () => {
+    state.commonBand = els.commonBandSelect.value;
+    populateSubjects();
   });
   els.standardsList.addEventListener('change', updateStandardCount);
 

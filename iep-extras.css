@@ -100,3 +100,24 @@
 @media print {
   .prompt-panel, .pdf-upload { display: none !important; }
 }
+
+/* ------------------------------------------------ 교육과정 구분 (교과형) */
+.curriculum-type { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+.curriculum-option {
+  display: flex !important;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 !important;
+  padding: 12px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+  font-weight: 500 !important;
+}
+.curriculum-option input { margin-top: 3px; accent-color: var(--teal); }
+.curriculum-option b { display: block; font-size: 14px; color: var(--navy); }
+.curriculum-option small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.curriculum-option:has(input:checked) { border-color: var(--teal); background: var(--teal-soft); }
+#commonBandWrap { margin-bottom: 16px; }
+@media (max-width: 900px) { .curriculum-type { grid-template-columns: 1fr; } }

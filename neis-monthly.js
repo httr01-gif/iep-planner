@@ -89,7 +89,7 @@
     if (evalPlan.generalizationPlan) lines.push(`- 유지 및 일반화: ${evalPlan.generalizationPlan}`);
 
     const meta = state.inputSnapshot || {};
-    lines.unshift(`[기본 설정] ${meta.schoolLevelLabel || ''} ${meta.grade || ''} ${meta.semester || ''} ${meta.planTypeLabel || ''} ${meta.selectionName || ''}`, '');
+    lines.unshift(`[기본 설정] ${meta.schoolLevelLabel || ''} ${meta.grade || ''} ${meta.semester || ''} ${meta.planTypeLabel || ''} ${meta.curriculumTypeLabel || ''} ${meta.standardBandLabel || ''} ${meta.selectionName || ''}`, '');
     return lines.join('\n').trim();
   }
 
