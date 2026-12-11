@@ -228,7 +228,8 @@
       studentParentNeeds: $('#studentParentNeeds').value.trim(),
       strengthsInterests: $('#strengthsInterests').value.trim(),
       supportNeeds: $('#supportNeeds').value.trim(),
-      additionalNotes: $('#additionalNotes').value.trim()
+      additionalNotes: $('#additionalNotes').value.trim(),
+      referenceDocs: window.PAIR?.getReferenceDocs ? window.PAIR.getReferenceDocs() : []
     };
   }
 
@@ -256,7 +257,8 @@
     if (payload.planType === 'subject' && payload.selectedStandards.length === 0) return '관련 성취기준을 1개 이상 선택해 주세요.';
     if (payload.planType === 'life' && payload.lifeScenes.length === 0) return '기능을 사용할 주요 생활 장면을 1개 이상 선택해 주세요.';
 
-    const sensitive = scanSensitiveData(Object.values(payload).flat(Infinity).join(' '));
+    const docText = (payload.referenceDocs || []).map((doc) => doc.text).join(' ');
+    const sensitive = scanSensitiveData(`${Object.values(payload).flat(Infinity).join(' ')} ${docText}`);
     if (sensitive.length) return `${sensitive.join(', ')}로 보이는 정보가 있습니다. 비식별화한 뒤 다시 시도해 주세요.`;
     return '';
   }
@@ -353,7 +355,22 @@
   }
 
   function resultAsText() {
-    return els.resultContent.innerText.replace(/\n{3,}/g, '\n\n').trim();
+    const monthlyText = window.PAIR?.monthlyAsText ? window.PAIR.monthlyAsText() : '';
+    return `${els.resultContent.innerText}\n\n${monthlyText}`.replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  // 프롬프트 도구에서 다른 AI의 결과를 붙여넣었을 때 결과 화면에 반영
+  function showExternalResult(result, label = '붙여넣은 결과') {
+    state.result = result;
+    state.resultMeta = { mode: 'external', model: '', generatedAt: new Date().toISOString() };
+    state.inputSnapshot = collectPayload();
+    els.resultSection.classList.remove('editing');
+    $('#editResultBtn').textContent = '편집 모드';
+    renderResult(result);
+    els.modeBadge.textContent = label;
+    els.modeBadge.classList.remove('demo');
+    els.resultSection.classList.remove('hidden');
+    els.regenerateBtn.classList.remove('hidden');
   }
 
   async function generatePlan() {
@@ -483,7 +500,9 @@
     syncEditsToState();
     const inputSummary = { ...(state.inputSnapshot || collectPayload()) };
     delete inputSummary.sessionId;
-    const payload = { meta: state.resultMeta, inputSummary, result: state.result };
+    delete inputSummary.referenceDocs;
+    const monthly = state.monthly ? { plan: state.monthly.plan, evals: state.monthly.evals, semesterEval: state.monthly.semesterEval } : null;
+    const payload = { meta: state.resultMeta, inputSummary, result: state.result, monthly };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -506,7 +525,7 @@
     update();
   });
 
- window.PAIR = { state, showToast, escapeHtml };
+ window.PAIR = { state, showToast, escapeHtml, collectPayload, syncEditsToState, showExternalResult };
   populateLifeAreas();
   updateSelectionControls();
 })();

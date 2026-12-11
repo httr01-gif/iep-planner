@@ -45,8 +45,7 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
 }
 
-.neis-actions,
-.neis-export-actions {
+.neis-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -128,26 +127,40 @@
   outline-offset: 1px;
 }
 
-.neis-export {
+.semester-eval {
   margin-top: 18px;
   padding-top: 16px;
   border-top: 1px solid rgba(15, 23, 42, 0.12);
+  display: grid;
+  gap: 10px;
+}
+
+.semester-eval-head {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
-  align-items: end;
+  gap: 12px;
+  align-items: flex-start;
   justify-content: space-between;
 }
 
-.neis-group { display: grid; gap: 5px; font-size: 0.78rem; opacity: 0.85; }
+.semester-eval-head h4 { margin: 0 0 4px; font-size: 0.98rem; }
+.semester-eval-head p { margin: 0; font-size: 0.82rem; line-height: 1.6; opacity: 0.75; max-width: 52ch; }
+.semester-eval-head .neis-actions { margin-bottom: 0; }
 
-.neis-group select {
-  padding: 7px 10px;
-  border: 1px solid rgba(15, 23, 42, 0.18);
-  border-radius: 8px;
+.semester-eval textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  border-radius: 10px;
   font: inherit;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
+  line-height: 1.65;
+  resize: vertical;
+  background: #fff;
 }
+
+/* 인쇄와 전체 복사용 월별 표. 화면에서는 숨김 */
+.monthly-print { display: none; }
 
 .neis-note {
   margin: 14px 0 0;
@@ -157,5 +170,6 @@
 }
 
 @media print {
-  .neis-panel { display: none; }
+  .neis-panel { display: none !important; }
+  .monthly-print { display: block; }
 }

@@ -12,7 +12,7 @@ const BLOCKED = [
   { re: /[\w.+-]+@[\w-]+\.[\w.]+/, label: '이메일 주소' }
 ];
 
-const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교육계획(IEP) 작성을 지원하는 전문 조력자입니다.
+export const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교육계획(IEP) 작성을 지원하는 전문 조력자입니다.
 2022 개정 특수교육 기본 교육과정을 기준으로 하며, 교사가 검토·수정할 '초안'을 작성합니다.
 
 [작성 원칙]
@@ -22,6 +22,7 @@ const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교육계획
 4. 생활기능 중심: 선택된 생활 장면에서 실제로 사용되는 기능으로 쓰고, 유지·일반화 계획을 반드시 포함하십시오.
 5. 학생의 강점과 흥미를 교육방법에 구체적으로 연결하십시오.
 6. 학부모·학생 요구가 목표에 어떻게 반영되었는지 명시하십시오.
+7. [참고 자료]가 주어지면 현행 수준과 요구를 확인하는 근거로만 쓰십시오. 참고 자료의 문장을 그대로 옮기지 말고, 교사가 입력한 현행 수준과 다르면 교사 입력을 따르십시오. 지난 학기 목표를 그대로 되풀이하지 말고 그 성취 정도를 고려해 이어지는 목표를 세우십시오.
 
 [생성 절차]
 출력 순서는 아래 JSON 형식 그대로 두되, 내용을 만들 때는 다음 순서로 생각하십시오.
@@ -98,7 +99,7 @@ const SYSTEM_PROMPT = `당신은 대한민국 특수교육 개별화교육계획
 
 educationContent는 3~4개, educationMethods는 3~4개, indicators는 3~5개로 작성하십시오.`;
 
-function buildUserPrompt(p) {
+export function buildUserPrompt(p) {
   const lines = [
     `학교급: ${p.schoolLevelLabel || ''} ${p.grade || ''}`,
     `학기: ${p.semester || ''}`,
@@ -128,6 +129,12 @@ function buildUserPrompt(p) {
   lines.push(`\n[학생 강점 및 흥미]\n${p.strengthsInterests}`);
   lines.push(`\n[지원이 필요한 사항]\n${p.supportNeeds}`);
   if (p.additionalNotes) lines.push(`\n[추가 참고 사항]\n${p.additionalNotes}`);
+
+  const docs = Array.isArray(p.referenceDocs) ? p.referenceDocs.slice(0, 5) : [];
+  docs.forEach((doc, i) => {
+    const text = String(doc?.text || '').trim().slice(0, 8000);
+    if (text) lines.push(`\n[참고 자료 ${i + 1}: ${String(doc.type || '기타 자료').slice(0, 30)}]\n${text}`);
+  });
 
   return lines.join('\n');
 }
