@@ -85,7 +85,9 @@
     const { sub, paras } = cellParagraphs(tc);
     const proto = paras[Math.min(opts.protoIndex || 0, paras.length - 1)];
     const charPr = opts.charPr || runCharPr(proto);
-    const list = (Array.isArray(lines) ? lines : [lines]).map((l) => String(l ?? ''));
+    let list = (Array.isArray(lines) ? lines : [lines]).map((l) => String(l ?? ''));
+    // 문단 모양에 '-' 글머리표가 자동으로 붙는 칸은 입력한 '-'를 떼어 두 번 찍히지 않게 함
+    if (opts.autoBullet) list = list.map((l) => l.replace(/^\s*[-•]\s*/, ''));
     const clean = list.length ? list : [''];
     paras.forEach((p) => sub.removeChild(p));
     clean.forEach((line) => sub.appendChild(makeParagraph(doc, proto, line, charPr)));
@@ -141,11 +143,11 @@
     setCellLines(doc, 7, 10, pr[1] || '');
     setCellLines(doc, 7, 16, pr[2] || '');
     setCellLines(doc, 8, 1, AREAS.map((a) => `${box(has(m.interestAreas, a))} ${a}`).join('  '));
-    setCellLines(doc, 9, 1, splitLines(m.parentOpinion));
+    setCellLines(doc, 9, 1, splitLines(m.parentOpinion), { autoBullet: true });
 
     // 학생 특성
-    setCellLines(doc, 10, 4, splitLines(m.strengths));
-    setCellLines(doc, 11, 4, splitLines(m.weaknesses));
+    setCellLines(doc, 10, 4, splitLines(m.strengths), { autoBullet: true });
+    setCellLines(doc, 11, 4, splitLines(m.weaknesses), { autoBullet: true });
 
     const c = m.crisis || {};
     const on = !!c.on;
