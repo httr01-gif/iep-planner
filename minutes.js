@@ -16,6 +16,8 @@
     { name: '꿈오름 쿠폰', meaning: '학교에서 쓰는 강화물(칭찬 쿠폰)' },
     { name: '짱짱카드', meaning: '치료지원 바우처 카드' }
   ];
+  const LEADER_KEY = 'pair-minutes-leader';
+  const MEMBER_ROLES = ['진로전담교사', '통합학급 담임', '교과 담당교사', '보건교사', '관련서비스 담당', '특수교육지원인력', '사회복무요원'];
   const PRIORITY_OPTIONS = ['의사소통', '자립생활', '신체활동', '여가활동', '생활적응', '사회적 기술', '행동지원', '교과(국어)', '교과(수학)'];
 
   const panel = $('#minutesPanel');
@@ -56,14 +58,15 @@
           <label>마치는 시각<input id="mnEnd" type="time"></label>
           <label>학급<input id="mnClass" type="text" placeholder="고1-1반"></label>
           <label>학생 이름<input id="mnStudent" type="text" placeholder="이름"></label>
-          <label>팀장<input id="mnLeader" type="text" placeholder="이 컴퓨터에 기억됨"></label>
-          <label>담임<input id="mnHomeroom" type="text"></label>
-          <label>부담임<input id="mnSub" type="text"></label>
-          <label>보호자<input id="mnGuardian" type="text"></label>
+          <label><span>팀장 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnLeader" type="text" placeholder="이름만 입력(이 컴퓨터에 기억됨)"></label>
+          <label><span>담임 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnHomeroom" type="text" placeholder="이름"></label>
+          <label><span>부담임 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnSub" type="text" placeholder="이름"></label>
+          <label><span>보호자 <span class="mn-req" title="필수 구성원">*</span></span><input id="mnGuardian" type="text" placeholder="이름"></label>
           <label>학생 과정<input id="mnLevel" type="text" placeholder="고등부 1학년"></label>
         </div>
         <div class="mn-field">
-          <span class="mn-label">추가 구성원 <small>학급 상황에 따라 필요한 경우만. 4명마다 참석자 줄이 하나씩 늘어납니다</small></span>
+          <span class="mn-label">추가 구성원 <small><span class="mn-req">*</span> 표시는 필수 구성원입니다. 추가 구성원은 학급 상황에 따라 필요한 경우만 입력하고, 4명마다 참석자 줄이 하나씩 늘어납니다</small></span>
+          <datalist id="mnRoleList">${MEMBER_ROLES.map((r) => `<option value="${esc(r)}">`).join('')}</datalist>
           <div id="mnExtraList" class="mn-extra-list"></div>
           <button id="mnAddMember" class="btn small ghost" type="button">+ 구성원 추가</button>
         </div>
@@ -252,31 +255,24 @@
 
   /* ------------------------------------------------------------ 추가 구성원 */
 
-  const LEADER_KEY = 'pair-minutes-leader';
-  const MEMBER_ROLES = ['진로전담교사', '통합학급 담임', '교과 담당교사', '보건교사', '관련서비스 담당', '특수교육지원인력', '사회복무요원'];
 
   function addMemberRow(role = '', name = '') {
     const row = document.createElement('div');
     row.className = 'mn-extra';
-    const known = !role || MEMBER_ROLES.includes(role);
     row.innerHTML = `
-      <select class="mn-extra-role">${MEMBER_ROLES.map((r) => `<option ${r === role ? 'selected' : ''}>${esc(r)}</option>`).join('')}<option value="__custom" ${known ? '' : 'selected'}>직접 입력</option></select>
-      <input class="mn-extra-custom ${known ? 'hidden' : ''}" type="text" placeholder="구분" value="${known ? '' : esc(role)}">
+      <input class="mn-extra-role" type="text" list="mnRoleList" placeholder="구분(직접 입력)" value="${esc(role)}">
       <input class="mn-extra-name" type="text" placeholder="이름" value="${esc(name)}">
       <button class="btn small ghost mn-extra-del" type="button" aria-label="구성원 삭제">삭제</button>`;
-    row.querySelector('.mn-extra-role').addEventListener('change', (e) => {
-      row.querySelector('.mn-extra-custom').classList.toggle('hidden', e.target.value !== '__custom');
-    });
     row.querySelector('.mn-extra-del').addEventListener('click', () => row.remove());
     $('#mnExtraList').appendChild(row);
+    row.querySelector('.mn-extra-role').focus();
   }
 
   function extraMembers() {
-    return $$('.mn-extra').map((row) => {
-      const sel = row.querySelector('.mn-extra-role').value;
-      const role = sel === '__custom' ? row.querySelector('.mn-extra-custom').value.trim() : sel;
-      return { role, name: row.querySelector('.mn-extra-name').value.trim() };
-    }).filter((x) => x.name);
+    return $$('.mn-extra').map((row) => ({
+      role: row.querySelector('.mn-extra-role').value.trim(),
+      name: row.querySelector('.mn-extra-name').value.trim()
+    })).filter((x) => x.name);
   }
 
   /* ------------------------------------------------------------ IEP 결과 연결 */

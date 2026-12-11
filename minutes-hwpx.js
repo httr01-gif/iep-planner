@@ -145,6 +145,7 @@
   };
   const ATTENDEE_ROW = 3; // 이름 줄(다음 줄이 서명 줄)
   const ROW_H = 1565;
+  const NAME_CHAR = '11'; // 이름 칸 글자 모양: 일시, 장소 칸과 같은 10pt 보통 글씨
 
   function fillSection(doc, m) {
     const has = (arr, v) => Array.isArray(arr) && arr.includes(v);
@@ -156,7 +157,7 @@
     set(CELL.place, m.place || '');
     set(CELL.agenda, m.agenda ? ` ${m.agenda}` : '');
     const a = m.attendees || {};
-    [a.leader, a.homeroom, a.sub, a.guardian].forEach((name, i) => set([ATTENDEE_ROW, CELL.team.names[i]], name || ''));
+    [a.leader, a.homeroom, a.sub, a.guardian].forEach((name, i) => set([ATTENDEE_ROW, CELL.team.names[i]], name || '', { charPr: NAME_CHAR }));
 
     // 보호자 의견 및 교육적 요구순위
     const pr = m.priorities || [];
@@ -272,7 +273,7 @@
         const person = group[i] || {};
         const filled = !!(person.role || person.name);
         setCellLines(doc, base, col, person.role || '');
-        setCellLines(doc, base, CELL.team.names[i], person.name || '');
+        setCellLines(doc, base, CELL.team.names[i], person.name || '', { charPr: NAME_CHAR });
         setCellLines(doc, base + 1, col, filled ? '서명' : '');
         setCellLines(doc, base + 1, CELL.team.names[i], '');
       });
